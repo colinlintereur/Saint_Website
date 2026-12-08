@@ -1,7 +1,7 @@
 /**
  * Sanctorum Map Controller
- * Supports Leaflet (CartoDB Positron with warm archival toning) AND an integrated
- * interactive SVG Vector Cartographic renderer (auto-fallback if offline or toggled).
+ * Supports Leaflet (Esri World_Light_Gray_Base + zoom-gated World_Light_Gray_Reference)
+ * AND an integrated interactive SVG Vector Cartographic renderer (offline fallback or toggle).
  */
 (function (global) {
   "use strict";
@@ -221,6 +221,7 @@
         "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         {
           attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+          /* Cap at zoom 11 to avoid anachronistic modern street grids; buffer tiles for smooth arrow-key scrolling */
           maxZoom: 11,
           updateWhenIdle: true,
           updateWhenZooming: false,
@@ -251,6 +252,7 @@
       streetLayer.addTo(this.leafletMap);
       this.refLayer.addTo(this.leafletMap);
 
+      /* Render dashed routes in a static screen-space SVG rather than L.polyline so zoom/pan never distorts dash geometry */
       this.journeyPane = this.leafletMap.createPane("journeyPane");
       this.journeyPane.style.zIndex = "450";
       this.journeyPane.style.pointerEvents = "none";
@@ -284,6 +286,7 @@
     }
   };
 
+  /* Keep Esri city/region labels hidden at overview zooms (<=7) so overview pins stay uncluttered */
   SaintMapController.prototype._syncMapLabels = function () {
     if (!this.leafletMap || !this.refLayer || typeof this.refLayer.setOpacity !== "function") return;
     var z = this.leafletMap.getZoom();
@@ -481,6 +484,7 @@
     }
   };
 
+  /* Align dashed journey SVG to actual marker DOM rects to prevent stroke drift during rapid zoom/click */
   SaintMapController.prototype._syncJourneyOverlay = function () {
     if (!this.leafletMap || !this.journeySvg || !this.journeyPathEl || !this.journeyPane) return;
 
@@ -571,6 +575,7 @@
     }
   };
 
+  /* Debounce rapid/keyboard navigation (160ms) and disable zoom animation across distant jumps to prevent tile blur */
   SaintMapController.prototype._scheduleFitToSaint = function (selected, renderOpts) {
     var self = this;
     clearTimeout(this._fitTimer);
@@ -710,6 +715,7 @@
     return { icon: icon, spec: spec, zIndexOffset: zIndexOffset };
   };
 
+  /* In-place marker updates keep popups alive unless we explicitly dismiss popups from the previous saint */
   SaintMapController.prototype._closeStalePopup = function (selId, focusedLocId) {
     if (!this.leafletMap || !this._prevSelectedId || selId === this._prevSelectedId) return;
     if (!focusedLocId) {
@@ -749,6 +755,7 @@
       return;
     }
 
+    /* Update affected markers in place in context mode to avoid clearLayers() flicker on arrow-key scrolling */
     if (
       pinMode === "context" &&
       structureKey === this._lastStructureKey &&

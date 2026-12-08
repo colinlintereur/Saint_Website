@@ -611,6 +611,7 @@
     return "badge-servant";
   }
 
+  /* Option A feast chips: color strictly by feast rank rather than liturgical vestment color */
   function getFeastRankMeta(feast) {
     if (!feast) return { cls: "rank-obligatory", label: "Memorial" };
     if (feast.rank === "Solemnity") {
@@ -878,6 +879,7 @@
       }
     }
 
+    /* Arrow-key fast path: swap row highlight classes in place and defer map fit without rebuilding the whole table DOM */
     if (opts.fastSelection && state.activeView === "workbench" && !opts.ensureVisible) {
       if (prevSaintId && prevSaintId !== saint.id) {
         var oldRow = document.querySelector('#saint-table-body tr[data-saint-id="' + prevSaintId + '"]');
@@ -1583,6 +1585,7 @@
     }
     (saint.ecclesialTitles || []).forEach(function (title) {
       var lower = String(title || "").toLowerCase();
+      /* Skip duplicate Martyr/status badges already rendered from boolean/status fields (e.g. Bl. Miguel Pro) */
       if ((saint.isMartyr && lower === "martyr") || lower === String(saint.status || "").toLowerCase()) {
         return;
       }
@@ -2594,6 +2597,7 @@
         state.selectedMonth = fMonth;
         state.focusedCalendarDay = { month: fMonth, day: fDay };
         renderAll();
+        /* Keep the top of the page stationary when jumping to a feast near the bottom of the calendar grid */
         if (global.scrollY > 0) {
           global.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2693,6 +2697,7 @@
     global.addEventListener("keydown", function (e) {
       if (state.activeView !== "workbench") return;
       var activeEl = document.activeElement;
+      /* Don't advance table rows when the user is adjusting a focused pane resizer with arrow keys */
       if (activeEl && activeEl.classList && activeEl.classList.contains("pane-resizer")) return;
       var tag = activeEl ? activeEl.tagName.toLowerCase() : "";
       if (tag === "input" || tag === "select" || tag === "textarea") return;

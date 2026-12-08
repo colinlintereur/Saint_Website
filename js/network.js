@@ -7,6 +7,7 @@
 
   var CANVAS_W = 1140;
   var CANVAS_H = 400;
+  /* Scale factor applied inversely in _renderScene so node pills maintain constant readable screen size across zooms */
   var UI_SCALE = 1.24;
 
   function esc(str) {
@@ -69,6 +70,7 @@
     return orderCode || saint.status || "Saint";
   }
 
+  /* Measure actual rendered label widths so long saint names expand pills cleanly instead of overflowing */
   var _measureCtx = null;
   function measureTextW(str, fontSpec, minCharW) {
     var text = String(str || "");
@@ -126,6 +128,7 @@
     this._initDom();
 
     var self = this;
+    /* Re-measure text and redraw once web fonts finish loading so pill widths match final glyph metrics */
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
         if (self.lastPayload) self.render(self.lastPayload);
@@ -462,6 +465,7 @@
       startX = marginLeft;
     }
 
+    /* Option 1 layout: century header pills center in bands, vertical dashed boundaries mark century ends, and multi-century saints straddle the boundary */
     var colX = {};
     centuries.forEach(function (c, idx) {
       colX[c] = startX + (idx + 0.5) * bandW;
@@ -648,6 +652,7 @@
     var pos = this._layout.pos;
 
     var vb = this.viewBox;
+    /* Multiply by viewBox/canvas ratio so translated+scaled SVG groups stay constant screen size on zoom/pan */
     var k = (vb.w / CANVAS_W) * UI_SCALE;
     var ks = k.toFixed(4);
 

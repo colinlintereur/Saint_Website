@@ -205,6 +205,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Lock desktop (>1020px) to a zero-scroll viewport shell; panes scroll independently inside */
 body {
   height: 100vh;
   height: 100dvh;
@@ -254,6 +255,7 @@ select {
 .site-header {
   position: relative;
   flex: 0 0 auto;
+  /* Keep header & floating filter drawer stacked above Leaflet map panes (z-index 400-700) */
   z-index: 1200;
   background: var(--header-filter-bg);
   backdrop-filter: blur(8px);
@@ -765,7 +767,7 @@ select {
   white-space: nowrap;
 }
 
-/* Expandable Unified Facet Drawer */
+/* Float drawer over the workbench so expanding filters never compresses locked-viewport panes */
 .advanced-filter-drawer {
   position: absolute;
   top: 100%;
@@ -956,6 +958,7 @@ select {
    Main Two-Column Workbench Layout
    ========================================================================== */
 
+/* Split columns via CSS ratio variables (never fixed pixels) so window resizing preserves layout geometry */
 .workbench-shell {
   --left-col-fr: 66.5fr;
   --right-col-fr: 33.5fr;
@@ -988,6 +991,7 @@ select {
   overflow: hidden;
 }
 
+/* Split left visual stage and table via percentage ratios synced to #row-resizer */
 #workbench-left {
   --stage-row-ratio: 48;
   --table-row-ratio: 52;
@@ -3018,6 +3022,7 @@ select {
   color: var(--ink-muted);
 }
 
+/* EB Garamond at 16px primary ink keeps italicized quotes legible without straining contrast */
 .primary-text-incipit {
   margin: 7px 0 0;
   padding: 2px 0 2px 10px;
