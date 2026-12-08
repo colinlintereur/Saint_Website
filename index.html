@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="parchment">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sanctorum — Catholic Saint Structured Catalog &amp; Liturgical Atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="styles.css?v=20261122o">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="data/saints.js?v=20261122o"></script>
+  <script defer src="js/map.js?v=20261122o"></script>
+  <script defer src="js/network.js?v=20261122o"></script>
+  <script defer src="js/app.js?v=20261122o"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-masthead">
+      <div class="header-top">
+        <div class="brand-block">
+          <div class="brand-mark">
+            <span class="brand-cross" aria-hidden="true">&#10013;</span>
+            <h1 class="brand-title">Sanctorum</h1>
+          </div>
+          <span class="brand-subtitle">Catholic Hagiographical Data Index &amp; Liturgical Atlas</span>
+        </div>
+
+        <div class="header-actions">
+          <span class="catalog-stats-pill">25 Initial Entries &bull; 22 Saints &bull; 3 Blesseds</span>
+          <div id="palette-switcher" class="palette-switcher" role="group" aria-label="Color theme">
+            <button type="button" class="palette-btn is-active" data-palette="parchment" aria-pressed="true" title="Light theme: Aged Parchment &amp; Umber">
+              <span aria-hidden="true">&#9788;</span>
+              <span>Parchment</span>
+            </button>
+            <button type="button" class="palette-btn" data-palette="nocturne" aria-pressed="false" title="Dark theme: Scriptorium Nocturne">
+              <span aria-hidden="true">&#9790;</span>
+              <span>Nocturne</span>
+            </button>
+          </div>
+          <nav class="view-switcher" aria-label="Primary View">
+            <button type="button" id="tab-workbench" class="view-tab is-active">
+              <span>Catalog &amp; Map</span>
+            </button>
+            <button type="button" id="tab-calendar" class="view-tab">
+              <span>Liturgical Calendar</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <section id="top-filter-bar" class="top-filter-bar" aria-label="Unified Catalog Filter Bar">
+      <div class="filter-primary-row">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">&#128269;</span>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search anything: name, place, date, patronage, symbol, text, source..."
+            aria-label="Search saints catalog"
+          >
+          <button type="button" id="search-clear-btn" class="search-clear-btn is-hidden" aria-label="Clear search">&times;</button>
+        </div>
+
+        <div id="inline-filter-pills" class="inline-filter-pills" aria-label="Active filters"></div>
+
+        <div class="filter-actions-group">
+          <span id="top-match-count" class="top-match-count" title="Matching entries">25 / 25</span>
+          <button
+            type="button"
+            id="toggle-filters-enabled-btn"
+            class="filter-bar-btn"
+            aria-pressed="true"
+            title="Enable or temporarily pause active filter pills"
+            disabled
+          >Filters: On</button>
+          <button
+            type="button"
+            id="reset-filters-btn"
+            class="filter-bar-btn is-reset"
+            title="Clear search and all active filters"
+            disabled
+          >Reset</button>
+          <button
+            type="button"
+            id="edit-filters-btn"
+            class="all-filters-btn"
+            aria-expanded="false"
+            aria-controls="advanced-filter-drawer"
+          >
+            <span>Edit Filters</span>
+            <span id="advanced-filter-count" class="adv-count-pill is-hidden">0</span>
+            <span class="adv-chevron" aria-hidden="true">&#9662;</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="advanced-filter-drawer" class="advanced-filter-drawer is-hidden">
+        <div class="drawer-top-strip">
+          <div class="drawer-strip-group">
+            <span class="drawer-strip-label">Canonization Status</span>
+            <div class="pill-strip" role="group" aria-label="Canonization status filter">
+              <button type="button" class="filter-pill status-pill is-active" data-status="ALL">
+                <span>All</span><span class="pill-count">(25)</span>
+              </button>
+              <button type="button" class="filter-pill status-pill" data-status="Saint">
+                <span>Saint</span><span class="pill-count">(22)</span>
+              </button>
+              <button type="button" class="filter-pill status-pill" data-status="Blessed">
+                <span>Blessed</span><span class="pill-count">(3)</span>
+              </button>
+              <button type="button" class="filter-pill status-pill is-future" data-status="Venerable" title="Schema ready for upcoming expansion">
+                <span>Venerable</span><span class="pill-count">(0)</span>
+              </button>
+              <button type="button" class="filter-pill status-pill is-future" data-status="Servant of God" title="Schema ready for upcoming expansion">
+                <span>Servant of God</span><span class="pill-count">(0)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="drawer-strip-group">
+            <span class="drawer-strip-label">Distinctions</span>
+            <button type="button" id="toggle-doctors" class="toggle-chip" title="Filter to Doctors of the Church">
+              <span>Doctors of the Church</span>
+            </button>
+            <button type="button" id="toggle-martyrs" class="toggle-chip" title="Filter to Martyrs">
+              <span>Martyrs</span>
+            </button>
+          </div>
+
+          <button type="button" id="close-filters-drawer-btn" class="drawer-close-btn">Done &#9652;</button>
+        </div>
+
+        <div id="era-scrubber" class="era-scrubber era-scrubber-top"></div>
+
+        <div class="facet-grid">
+          <div class="facet-card">
+            <div class="facet-card-title">Chronology &amp; Dates</div>
+            <div class="facet-row">
+              <label class="facet-label" for="birth-min">Born Year</label>
+              <div class="year-range-row">
+                <input type="number" id="birth-min" class="year-input" placeholder="Min (-10)" aria-label="Minimum birth year">
+                <span class="year-sep">&ndash;</span>
+                <input type="number" id="birth-max" class="year-input" placeholder="Max (2000)" aria-label="Maximum birth year">
+              </div>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="death-min">Died Year</label>
+              <div class="year-range-row">
+                <input type="number" id="death-min" class="year-input" placeholder="Min (64)" aria-label="Minimum death year">
+                <span class="year-sep">&ndash;</span>
+                <input type="number" id="death-max" class="year-input" placeholder="Max (2005)" aria-label="Maximum death year">
+              </div>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="canon-min">Canonized Year</label>
+              <div class="year-range-row">
+                <input type="number" id="canon-min" class="year-input" placeholder="Min (1228)" aria-label="Minimum canonization year">
+                <span class="year-sep">&ndash;</span>
+                <input type="number" id="canon-max" class="year-input" placeholder="Max (2014)" aria-label="Maximum canonization year">
+              </div>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="canon-mode-select">Canonization Mode</label>
+              <select id="canon-mode-select" class="filter-select facet-control">
+                <option value="ALL">All Canonization Modes</option>
+                <option value="Pre-Congregation">Pre-Congregation</option>
+                <option value="Formal">Formal</option>
+                <option value="Equipollent">Equipollent</option>
+                <option value="Pending (Blessed)">Pending (Blessed)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="facet-card">
+            <div class="facet-card-title">Patronages &amp; Iconography</div>
+            <div class="facet-row">
+              <label class="facet-label" for="patronage-input">Patronage</label>
+              <div class="quick-facet-wrap facet-control">
+                <input
+                  type="text"
+                  id="patronage-input"
+                  class="filter-input-full"
+                  list="patronage-datalist"
+                  placeholder="e.g. Students, Italy, Lost causes..."
+                  aria-label="Filter by patronage"
+                >
+                <button type="button" id="patronage-clear-btn" class="inline-clear-btn is-hidden" aria-label="Clear patronage">&times;</button>
+                <datalist id="patronage-datalist"></datalist>
+              </div>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="patronage-cat-select">Patronage Category</label>
+              <select id="patronage-cat-select" class="filter-select facet-control">
+                <option value="ALL">All Categories (Places, Professions, Causes)</option>
+                <option value="places">Places &amp; Countries</option>
+                <option value="professions">Professions &amp; States</option>
+                <option value="causes">Causes &amp; Petitions</option>
+              </select>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="symbol-input">Iconographic Symbol</label>
+              <div class="quick-facet-wrap facet-control">
+                <input
+                  type="text"
+                  id="symbol-input"
+                  class="filter-input-full"
+                  list="symbol-datalist"
+                  placeholder="e.g. Lily, Book, Gridiron..."
+                >
+                <button type="button" id="symbol-clear-btn" class="inline-clear-btn is-hidden" aria-label="Clear symbol">&times;</button>
+                <datalist id="symbol-datalist"></datalist>
+              </div>
+            </div>
+            <p class="facet-hint">Tip: You can also click any Patronage or Symbol chip inside the right-hand Inspector Card to filter instantly.</p>
+          </div>
+
+          <div class="facet-card">
+            <div class="facet-card-title">Ecclesial, Vocation &amp; Geography</div>
+            <div class="facet-row">
+              <label class="facet-label" for="order-select">Religious Order</label>
+              <select id="order-select" class="filter-select facet-control" aria-label="Filter by Religious Order">
+                <option value="ALL">All Orders &amp; Secular</option>
+              </select>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="vocation-select">State in Life / Vocation</label>
+              <select id="vocation-select" class="filter-select facet-control">
+                <option value="ALL">All States in Life</option>
+                <option value="pope-apostle">Apostles &amp; Popes</option>
+                <option value="bishop">Bishops</option>
+                <option value="priest-friar">Priests &amp; Friars</option>
+                <option value="deacon">Deacons</option>
+                <option value="monastic-religious">Abbots, Abbesses &amp; Religious Sisters/Nuns</option>
+                <option value="lay">Laywomen, Laymen &amp; Youth</option>
+              </select>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="country-select">Modern Country &amp; Pin Role</label>
+              <div class="dual-select-row">
+                <select id="country-select" class="filter-select facet-control" aria-label="Filter by modern country">
+                  <option value="ALL">All Countries</option>
+                </select>
+                <select id="loc-type-select" class="filter-select facet-control" aria-label="Filter by location role">
+                  <option value="ALL">Any Pin Stage</option>
+                  <option value="birth">Birthplace</option>
+                  <option value="ministry">Ministry Site</option>
+                  <option value="death">Death / Martyrdom</option>
+                  <option value="relics">Relics / Shrine</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="facet-card">
+            <div class="facet-card-title">Liturgical Feast &amp; Sources</div>
+            <div class="facet-row">
+              <label class="facet-label" for="feast-month-select">Feast Month</label>
+              <select id="feast-month-select" class="filter-select facet-control">
+                <option value="ALL">All 12 Months</option>
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="feast-rank-select">Liturgical Rank &amp; Color</label>
+              <div class="dual-select-row">
+                <select id="feast-rank-select" class="filter-select facet-control" aria-label="Filter by liturgical rank">
+                  <option value="ALL">All Liturgical Ranks</option>
+                  <option value="Solemnity">Solemnity</option>
+                  <option value="Feast">Feast</option>
+                  <option value="Obligatory Memorial">Obligatory Memorial</option>
+                  <option value="OPTIONAL">Optional &amp; Blessed Memorial</option>
+                </select>
+                <select id="feast-color-select" class="filter-select facet-control" aria-label="Filter by liturgical color">
+                  <option value="ALL">All Colors</option>
+                  <option value="White">White / Gold</option>
+                  <option value="Red">Red (Martyrs / Apostles)</option>
+                </select>
+              </div>
+            </div>
+            <div class="facet-row">
+              <label class="facet-label" for="source-tier-select">Source Tier</label>
+              <select id="source-tier-select" class="filter-select facet-control">
+                <option value="ALL">Any Source Tier</option>
+                <option value="Magisterial">Has Magisterial Source</option>
+                <option value="Liturgical Official">Has Liturgical Official</option>
+                <option value="Patristic / Primary">Has Patristic / Primary</option>
+                <option value="Scholarly Reference">Has Scholarly Reference</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </header>
+
+  <div class="otd-shell">
+    <section id="on-this-day-banner" class="otd-banner" aria-label="On This Day in the Calendar"></section>
+  </div>
+
+  <main class="workbench-shell">
+    <!-- Left Column: Workbench (Map / Lineage Network + Era Scrubber + Table) -->
+    <section id="workbench-left" class="left-column" aria-label="Catalog Explorer">
+      <!-- Visual Stage Card (Life-Journey Atlas / Lineage Network) -->
+      <div id="stage-panel-card" class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <div class="seg-control" role="group" aria-label="Visual Stage Mode">
+              <button type="button" class="seg-btn is-active" data-stage-mode="map">Life-Journey Map</button>
+              <button type="button" class="seg-btn" data-stage-mode="network">Lineage Network</button>
+            </div>
+            <span id="stage-active-label" class="map-active-label">St. Thomas Aquinas</span>
+          </div>
+
+          <div class="map-controls">
+            <div id="map-controls-group" class="stage-controls-sub">
+              <div class="seg-control" role="group" aria-label="Map Pin Mode">
+                <button type="button" class="seg-btn is-active" data-pin-mode="context">Selected + Muted</button>
+                <button type="button" class="seg-btn" data-pin-mode="network">+ Associated</button>
+                <button type="button" class="seg-btn" data-pin-mode="solo">Selected Only</button>
+              </div>
+              <div class="seg-control" role="group" aria-label="Map Renderer">
+                <button type="button" class="seg-btn is-active" data-map-style="leaflet">Tile Map</button>
+                <button type="button" class="seg-btn" data-map-style="vector">Archival Vector</button>
+              </div>
+            </div>
+
+            <div id="network-controls-group" class="stage-controls-sub is-hidden">
+              <div class="seg-control" role="group" aria-label="Lineage Network Scope">
+                <button type="button" class="seg-btn" data-net-scope="ego1">1-Hop Ego</button>
+                <button type="button" class="seg-btn is-active" data-net-scope="ego2">2-Hop Lineage</button>
+                <button type="button" class="seg-btn" data-net-scope="all">All Filtered (Cap 50)</button>
+              </div>
+            </div>
+
+            <button type="button" id="stage-expand-btn" class="icon-btn" title="Toggle compact or tall stage height">Expand</button>
+            <button type="button" id="stage-close-btn" class="icon-btn stage-close-btn" title="Close map/lineage panel to view only table and saint card">Close Map</button>
+          </div>
+        </div>
+
+        <div id="map-viewport" class="map-viewport">
+          <div id="leaflet-map"></div>
+          <div id="vector-map" class="is-hidden"></div>
+        </div>
+
+        <div id="network-viewport" class="network-viewport is-hidden"></div>
+
+        <div id="map-legend" class="map-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-dot" style="color:var(--pin-birth);">&#9679;</span> Birth</span>
+            <span class="legend-item"><span class="legend-dot" style="color:var(--pin-ministry);">&#9679;</span> Ministry</span>
+            <span class="legend-item"><span class="legend-dot" style="color:var(--pin-death);">&#9679;</span> Death / Martyrdom</span>
+            <span class="legend-item"><span class="legend-dot" style="color:var(--pin-relics);">&#9679;</span> Major Relics / Shrine</span>
+          </div>
+          <div class="pin-style-picker">
+            <span class="pin-style-label">Pin Style:</span>
+            <div class="seg-control" role="group" aria-label="Map Pin Style">
+              <button type="button" class="seg-btn is-active" data-pin-style="teardrop">Teardrop</button>
+              <button type="button" class="seg-btn" data-pin-style="medallion">Medallion</button>
+              <button type="button" class="seg-btn" data-pin-style="minimal">Minimal</button>
+              <button type="button" class="seg-btn" data-pin-style="numbered">1–2–3</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="network-legend" class="map-legend is-hidden">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-dot" style="color:var(--crimson);">&#9679;</span> Selected / Martyr</span>
+            <span class="legend-item"><span class="legend-dot" style="color:var(--gold);">&#9679;</span> Doctor of the Church</span>
+            <span class="legend-item"><span class="legend-dot" style="color:var(--slate);">&#9632;</span> Blessed</span>
+            <span class="legend-item"><span style="color:var(--crimson);font-weight:700;">&mdash;</span> Direct Association</span>
+            <span class="legend-item"><span style="color:var(--ink-muted);">&middot;&middot;&middot;</span> 2-Hop Lineage</span>
+          </div>
+          <span class="legend-hint">Chronological left-to-right · Click node to inspect</span>
+        </div>
+      </div>
+
+      <div
+        id="row-resizer"
+        class="pane-resizer pane-resizer-row"
+        role="separator"
+        aria-orientation="horizontal"
+        tabindex="0"
+        aria-label="Resize visual stage and catalog table"
+        aria-valuemin="28"
+        aria-valuemax="75"
+        aria-valuenow="48"
+        title="Drag to resize · Double-click to reset"
+      >
+        <span class="resizer-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </div>
+
+      <!-- Data Table Card -->
+      <div class="panel-card table-panel-card">
+        <div class="table-toolbar">
+          <span id="table-count-note" class="table-count-note">Showing 25 of 25 entries</span>
+          <div class="table-toolbar-right">
+            <button type="button" id="stage-reopen-btn" class="icon-btn stage-reopen-btn is-hidden">Open Map &amp; Lineage</button>
+            <span class="table-kbd-hint">Navigate rows with <span class="kbd-cap">&uarr;</span> <span class="kbd-cap">&darr;</span></span>
+          </div>
+        </div>
+
+        <div id="table-scroll-container" class="table-scroll">
+          <table class="saint-table">
+            <thead>
+              <tr>
+                <th>
+                  <button type="button" class="sort-btn" data-sort="name">
+                    <span>Saint / Blessed</span><span class="sort-arrow">&#8645;</span>
+                  </button>
+                </th>
+                <th>Modern Feast</th>
+                <th>
+                  <button type="button" class="sort-btn is-sorted" data-sort="born">
+                    <span>Born</span><span class="sort-arrow">&#9650;</span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" data-sort="died">
+                    <span>Died</span><span class="sort-arrow">&#8645;</span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" data-sort="canonized">
+                    <span>Canonized</span><span class="sort-arrow">&#8645;</span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" data-sort="birthplace">
+                    <span>Birth Location</span><span class="sort-arrow">&#8645;</span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="sort-btn" data-sort="vocation">
+                    <span>Vocation &amp; Titles</span><span class="sort-arrow">&#8645;</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="saint-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Left Column: Liturgical Calendar View -->
+    <section id="calendar-left" class="left-column is-hidden" aria-label="Liturgical Feast Calendar">
+      <div class="panel-card calendar-panel">
+        <div class="calendar-header-row">
+          <div>
+            <h2 class="panel-title" style="font-size:21px;">Modern Roman Liturgical Calendar</h2>
+            <div style="font-size:12px;color:var(--ink-secondary);">
+              Modern Roman Calendar (General Roman Calendar &amp; Roman Martyrology proper observances for Blesseds)
+            </div>
+          </div>
+          <div class="calendar-subfilters">
+            <span id="calendar-filter-note" class="cell-mono"></span>
+            <button type="button" id="calendar-open-filters-btn" class="icon-btn">Filter Feasts &amp; Ranks &uarr;</button>
+          </div>
+        </div>
+
+        <div id="month-strip" class="month-strip"></div>
+        <div id="calendar-content"></div>
+      </div>
+    </section>
+
+    <div
+      id="col-resizer"
+      class="pane-resizer pane-resizer-col"
+      role="separator"
+      aria-orientation="vertical"
+      tabindex="0"
+      aria-label="Resize catalog pane and saint inspector"
+      aria-valuemin="35"
+      aria-valuemax="78"
+      aria-valuenow="67"
+      title="Drag to resize · Double-click to reset"
+    >
+      <span class="resizer-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+    </div>
+
+    <!-- Right Column: Large Saint Inspector Card -->
+    <aside id="inspector-card" class="inspector-card" aria-label="Selected Saint Inspector"></aside>
+  </main>
+
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+  <div id="order-tooltip" class="order-tooltip is-hidden" role="tooltip"></div>
+</body>
+</html>
